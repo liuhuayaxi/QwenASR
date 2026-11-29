@@ -20,7 +20,7 @@
 - 用户偏好：笔记只要 Markdown，不要笔记 PDF（该功能正在移除；课件/资料 PDF 不受影响）。
 
 ## 智能课堂待导入规则
-- 默认导入最近 3 天的课次，排除：习概、毛概、就业指导、张颖的物理光学；微机只导入隔周的周四。
+- 默认导入最近 3 天的课次，排除：习概、毛概、就业指导、另一位老师的物理光学回放（`replays:950b05c5fefb1407d701`）；微机周四 15:35 的课隔周跳过（以 2026-10-29 为起点每 14 天一次）。规则在 `local-data/smartclass/import-rules.json`，可在 /course/ 页面编辑。
 - 由 `scripts/qwenasr.py pending/import` 按此规则处理（服务端 `/course/api/pending` 给出 items 与 hidden）。
 
 ## 数据位置
