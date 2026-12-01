@@ -3,7 +3,7 @@
 课堂录音/回放 → 转写 → AI 修正 → 课堂笔记（Markdown）→ 自动推送到闪念贝壳（IdeaShell）。后端 FastAPI（`app.py` + `sonalore_app/`），前端 `static/`，脚本 `scripts/`，测试 `tests/`。智能课堂导入服务挂在 `/course`（`sonalore_app/smartclass_service.py`）。
 
 ## 开发流程（重要）
-- **线上服务从主工作树 `/Users/liuhuayaxi/AIcreatedapplication/SonaLore` 由 launchd 运行**，代码在待机唤醒/重启时重载。**不要直接改主工作树**；用 git worktree 开发，测试通过后再合并。
+- **线上服务从安装时所在的主工作树由 launchd 运行**，代码在待机唤醒/重启时重载。**不要直接改正在运行的主工作树**；用 git worktree 开发，测试通过后再合并。
 - 测试（在 worktree 根目录）：`.venv/bin/python -m unittest discover -s tests`（约 90 秒，`tests/isolation.py` 隔离数据并禁网）与 `node --test tests/*.cjs`。不要跑 `tests/browser`。
 - 不要对运行中的服务发 POST/PUT/PATCH/DELETE 做试验（会真实推送/发布）；只读 GET 可以。
 - 绝不打印密钥、令牌、Cookie。
@@ -24,7 +24,7 @@
 - 由 `scripts/sonalore.py pending/import` 按此规则处理（服务端 `/course/api/pending` 给出 items 与 hidden）。
 
 ## 数据位置
-- 录音：`~/Desktop/资料/<课程>/上课录音/<课次>/session.json`；私有数据与队列：`local-data/`（线上主工作树内）；日志 `server.log`。
+- 录音位于用户在设置中选择的资料库；共享课程布局使用 `<资料库>/<课程>/上课录音/<课次>/session.json`。私有数据与队列默认在项目的 `local-data/`；日志为 `server.log`。
 
 ## 命令行助手 `scripts/sonalore.py`（仅标准库，写操作默认 dry-run，`--yes` 执行）
 `status` · `pending [--days 3]` · `import [--days 3] [--yes]` · `follow [--timeout]` · `resume [--yes]` · `push --local-changes|--ids … [--yes]` · `doctor` · `add-audio PATH --course 课程 --date YYYY-MM-DD --start HH:MM [--end HH:MM] [--yes]`。

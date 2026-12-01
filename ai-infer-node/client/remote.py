@@ -118,16 +118,17 @@ def safe_extract(archive, destination, maximum=8 * 1024**3):
 
 
 class RemoteClient:
-    def __init__(self, config):
+    def __init__(self, config, *, managed_token_file=None):
         # No credential access before the operation has been classified.
         self.cfg = dict(config)
         self.base_url = str(config.get('base_url', '')).rstrip('/')
+        self.managed_token_file = managed_token_file
 
     def session(self):
         validate_url(self.base_url)
         token = os.environ.get('AI_INFER_TOKEN', '').strip()
         if not token:
-            path = Path(self.cfg['token_file']).expanduser()
+            path = self.managed_token_file or Path(self.cfg['token_file']).expanduser()
             if path.stat().st_mode & 0o077:
                 raise ValueError('Remote token file must have mode 600')
             token = path.read_text().strip()

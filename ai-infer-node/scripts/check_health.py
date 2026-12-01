@@ -10,13 +10,14 @@ import urllib.request
 
 
 def wait_healthy(config, timeout=180):
-    with Path(config).open('rb') as source:
+    config = Path(config).expanduser()
+    with config.open('rb') as source:
         cfg = tomllib.load(source)['server']
     host = ipaddress.ip_address(cfg['host'])
     if host.is_unspecified:
         host = ipaddress.ip_address('127.0.0.1' if host.version == 4 else '::1')
     address = str(host) if host.version == 4 else '[' + str(host) + ']'
-    token = Path(cfg['token_file']).expanduser().read_text().strip()
+    token = (config.parent / Path(cfg['token_file']).expanduser()).read_text().strip()
     request = urllib.request.Request(f"http://{address}:{cfg['port']}/v1/health",
                                      headers={'Authorization': 'Bearer ' + token})
     # Local readiness must not go through an operator's HTTP proxy or redirect

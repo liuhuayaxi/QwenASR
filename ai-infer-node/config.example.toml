@@ -1,10 +1,10 @@
-# Server config. Copy to ~/ai-infer-node/config.toml on WSL.
+# Copy to config.toml in the node checkout on WSL. Paths are relative to this file.
 [server]
 host = "127.0.0.1"
 port = 8765
 allowed_client_networks = ["127.0.0.0/8", "::1/128"]
-data_dir = "~/ai-infer-node/data"
-token_file = "~/ai-infer-node/private/token"
+data_dir = "data"
+token_file = "private/token"
 max_upload_bytes = 2147483648
 upload_timeout_seconds = 1800
 job_timeout_seconds = 14400
@@ -20,8 +20,8 @@ worker_cgroup_root = "auto"
 # [asr] and [mineru] after official downloads and byte-for-byte verification.
 
 [mineru]
-python = "~/ai-infer-node/venvs/mineru/bin/python"
-home = "~/ai-infer-node/mineru-home"
+python = "venvs/mineru/bin/python"
+home = "mineru-home"
 version = "4.0.10"
 tier = "advanced"
 small_backend = "torch"
@@ -34,19 +34,18 @@ max_model_len = 8192
 enforce_eager = false
 
 [asr]
-python = "~/ai-infer-node/venvs/asr/bin/python"
-model_path = "~/ai-infer-node/models/Qwen3-ASR-1.7B-hf"
+python = "venvs/asr/bin/python"
+model_path = "models/Qwen3-ASR-1.7B-hf"
 model_id = "Qwen/Qwen3-ASR-1.7B-hf"
 dtype = "bfloat16"
 chunk_seconds = 25
 overlap_seconds = 1
 max_new_tokens = 512
 
-# Mac settings live in <项目>/local-data/inference-providers.json, separate from local
-# MinerU model/quality options. The UI and client CLI edit the same file.
+# For the standalone probe outside WSL, enter your gateway and token-file path.
 [client]
-base_url = "http://100.81.62.69:8765"
-token_file = "<项目>/local-data/remote-infer/token"
+base_url = ""
+token_file = "private/token"
 connect_timeout_seconds = 10
 request_timeout_seconds = 1800
 job_timeout_seconds = 14400

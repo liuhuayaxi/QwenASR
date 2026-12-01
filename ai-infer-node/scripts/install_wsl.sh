@@ -34,7 +34,7 @@ else
   "$NODE_UV" pip install --python venvs/asr/bin/python 'transformers==5.19.0' 'torch==2.14.1' accelerate soundfile librosa huggingface_hub
 fi
 command -v ffmpeg >/dev/null || { echo 'Install ffmpeg with the WSL administrator, then rerun.' >&2; exit 1; }
-MINERU_HOME="$(python3 -c 'import pathlib,tomllib;print(pathlib.Path(tomllib.load(open("config.toml","rb"))["mineru"]["home"]).expanduser())')" venvs/mineru/bin/mineru-kit models download --tier standard --small-backend torch --vlm-engine vllm --source modelscope
+MINERU_HOME="$(python3 -c 'from server.config import configuration; print(configuration()["mineru"]["home"])')" venvs/mineru/bin/mineru-kit models download --tier standard --small-backend torch --vlm-engine vllm --source modelscope
 venvs/asr/bin/python scripts/download_asr.py
 python3 scripts/provision_models.py provision
 for environment in gateway mineru asr; do

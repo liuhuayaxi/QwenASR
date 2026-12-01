@@ -1,6 +1,6 @@
 # Windows WSL2 按需 AI 推理节点
 
-服务源码在此目录；实际部署在 WSL 的 `/home/liuhuayaxi/ai-infer-node`。独立 gateway、mineru、asr 虚拟环境保留 Mac 和 WSL 原有环境。PDF/图像固定 Advanced，ASR 固定官方 1.7B HF 权重和全 GPU BF16。文件任务的模型空闲时间为 0，每项任务通过进程退出卸载模型；课堂短片段使用有期限的会话租约复用 Worker，租约结束且空闲后释放。
+服务源码在此目录，可以部署到 WSL 中任意由服务用户拥有的目录。独立 gateway、mineru、asr 虚拟环境保留 Mac 和 WSL 原有环境。PDF/图像固定 Advanced，ASR 固定官方 1.7B HF 权重和全 GPU BF16。文件任务的模型空闲时间为 0，每项任务通过进程退出卸载模型；课堂短片段使用有期限的会话租约复用 Worker，租约结束且空闲后释放。
 
 2026-10-10 的 Windows PDF 配置使用 `processing_window_size=4`、`vlm_concurrency=4`、`max_num_seqs=4` 和 `enforce_eager=false`，启用 vLLM 编译与 CUDA Graph。并发发生在同一份文档的解析过程中，GPU 任务队列仍为 1，避免 8 GB 显卡同时加载 ASR 和多个视觉模型。显存预算保持 `gpu_memory_utilization=0.55`，模型、Advanced 档位和 BF16 保持原配置。首次运行需要建立编译缓存；之后仍按任务加载与卸载模型。结果 metadata 的 `performance_config` 记录实际传入的参数，CUDA Graph 是否成功捕获需核对 worker 日志。
 
@@ -12,7 +12,7 @@
 
 Mac 工作台设置入口：`http://127.0.0.1:8765/?settings=inference`。文档和语音分别支持 `local`、`remote_preferred`、`remote_only`，默认均为 `local`。本机 MinerU 档位、引擎和 MLX ASR 原有参数继续使用原配置。
 
-**最终稳定入口：`http://100.81.62.69:8765`（Windows 原生 Tailscale）。** 其他设备加入同一 Tailnet 后使用此地址和 Bearer Token，不需要 SSH。原 WSL Tailscale 地址 `100.81.168.99` 因实际 UDP/DERP 网络故障间歇失联，已退出业务连接路径；它只供现有 SSH 管理使用。
+**启用远程推理时填写你自己的网关地址。** 使用 Windows 原生 Tailscale 时，在网关机器上运行 `tailscale ip -4` 获取地址。客户端加入同一 Tailnet 后，使用该地址、网关端口和 Bearer Token；不需要 SSH。
 
 Windows 官方 Tailscale Serve 在后台持久化 TCP 转发：
 
@@ -29,14 +29,14 @@ WSL 网关只监听 `127.0.0.1:8765`，通过 Windows/WSL 已有 localhost forwa
 powershell.exe -NoProfile -File "$env:LOCALAPPDATA\AIInferNode\install_tailnet_serve.ps1"
 ```
 
-令牌位于 WSL `~/ai-infer-node/private/token` 和 Mac `<项目>/local-data/remote-infer/token`，权限 600；其他设备安全复制到自己的受保护文件即可。裸浏览器请求无 Bearer 返回 401，这是正常鉴权。正式地址与 SSH 管理地址是两个不同的 Tailscale 节点，Syncthing 也使用 Windows 原生节点。
+令牌默认位于节点检出中的 `private/token` 和 Mac 检出中的 `local-data/remote-infer/token`，权限 600。裸浏览器请求无 Bearer 返回 401，这是正常鉴权。
 
 Mac 默认模式仍为 local。客户端对短暂连接/网关失败做有限重试，提交时复用同一个 key，轮询时复用 Job ID。连续断线超过 `network_recovery_seconds=60` 后保留操作收据。Preferred 仅在收据证明远端尚未接受时回退；已经提交、已接受或响应丢失的操作继续按原 ID 恢复。冷启动和正常排队继续等待正式 job_timeout。
 
 命令行切换（在 SonaLore 项目目录使用原 `.venv`）：
 
 ```bash
-.venv/bin/python ai-infer-node/client/provider_config.py --mineru remote_preferred --asr remote_preferred
+.venv/bin/python ai-infer-node/client/provider_config.py --url '<网关地址>' --mineru remote_preferred --asr remote_preferred
 .venv/bin/python ai-infer-node/client/provider_config.py --mineru remote_only --asr remote_only
 .venv/bin/python ai-infer-node/client/provider_config.py --mineru local --asr local
 ```
@@ -48,8 +48,8 @@ Mac 默认模式仍为 local。客户端对短暂连接/网关失败做有限重
 将目录同步到 WSL，保留远程配置、模型、任务和凭据。推荐 `rsync`，不要传输 Mac `.venv`：
 
 ```bash
-rsync -az --exclude config.toml --exclude private --exclude data --exclude venvs --exclude models --exclude __pycache__ ai-infer-node/ efinity:ai-infer-node/
-ssh efinity 'cd ~/ai-infer-node && scripts/install_wsl.sh'
+rsync -az --exclude config.toml --exclude private --exclude data --exclude venvs --exclude models --exclude __pycache__ ai-infer-node/ "$NODE_SSH_HOST:ai-infer-node/"
+ssh "$NODE_SSH_HOST" 'cd ~/ai-infer-node && scripts/install_wsl.sh'
 ```
 
 安装器创建隔离 venv、下载并验证模型、生成并固定 ASR/MinerU 文件清单的 SHA-256、冻结依赖版本。首次安装按实际目录配置路径；已有的端口、令牌位置和其他自定义配置保留。MinerU 清单只有在官方 `mineru-kit models verify` 成功后才生成，写入配置前再执行网关的逐文件校验。仅复制示例配置不能完成模型清单配置，需要运行安装器。
@@ -60,10 +60,10 @@ ssh efinity 'cd ~/ai-infer-node && scripts/install_wsl.sh'
 
 系统 FFmpeg 需要管理员安装：`apt-get install ffmpeg`。此机器可通过已授权的 Windows 用户运行 `wsl.exe -d Ubuntu-24.04 -u root --exec ...` 管理 Linux 服务；这不改变 Windows UAC 权限。
 
-安装 systemd（在 WSL root shell 执行）：
+进入节点检出目录后，以 WSL root 用户安装 systemd：
 
 ```bash
-/home/liuhuayaxi/ai-infer-node/scripts/install_systemd.sh
+./scripts/install_systemd.sh
 systemctl start ai-infer-gateway
 systemctl stop ai-infer-gateway
 systemctl restart ai-infer-gateway
@@ -71,7 +71,7 @@ systemctl status ai-infer-gateway
 journalctl -u ai-infer-gateway --since today
 ```
 
-服务以 `liuhuayaxi` 运行，异常自动重启，停止时先安全终止任务，systemd `KillMode=control-group` 兜底清理全部子进程。`Delegate=yes` 为该服务委派 cgroup v2 子树；`worker_cgroup_root="auto"` 从当前进程读取服务自身的 cgroup，仍校验服务归属、UID 和 `cgroup.kill`。服务仅使用一个 uvicorn worker；SQLite 和文件锁阻止同数据目录重复启动。
+服务以检出目录的所有者运行，也可用 `AI_INFER_USER` 指定非 root 服务用户。异常自动重启，停止时先安全终止任务，systemd `KillMode=control-group` 兜底清理全部子进程。`Delegate=yes` 为该服务委派 cgroup v2 子树；`worker_cgroup_root="auto"` 从当前进程读取服务自身的 cgroup，仍校验服务归属、UID 和 `cgroup.kill`。服务仅使用一个 uvicorn worker；SQLite 和文件锁阻止同数据目录重复启动。
 
 安装 systemd 的最后一步以服务用户读取令牌，轮询 `/v1/health`，只有模型清单、cgroup 和 GPU 启动观测全部通过才报告成功。进程 active 但健康状态 degraded 会让安装返回失败。以前保留的资源隔离记录不会被安装器删除；修复原因后需通过带鉴权的 `/v1/resources/recheck` 建立可靠的空闲基线，并再次检查 health。
 

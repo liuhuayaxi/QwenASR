@@ -22,6 +22,7 @@ import time
 from fastapi import HTTPException, Request
 
 VERSION = 'classroom-1'
+DEFAULT_MODEL_ROOT = Path(__file__).resolve().parents[1] / 'models/knowledge'
 CLASSROOM_ASR_MAX_NEW_TOKENS = 8192
 IDENT = re.compile(r'^[a-zA-Z0-9._:-]{8,128}$')
 LOADED_SOURCE_SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
@@ -172,7 +173,7 @@ class ClassroomCompute:
         if alive:return
         self.log=(self.root/'worker.log').open('ab')
         self.process=await asyncio.create_subprocess_exec(self.node.cfg['asr']['python'],'-m','workers.classroom_worker',
-            str(self.node.cfg['asr']['model_path']),str(self.node.cfg.get('knowledge',{}).get('model_root',Path.home()/'ai-infer-node/models/knowledge')),
+            str(self.node.cfg['asr']['model_path']),str(self.node.cfg.get('knowledge',{}).get('model_root',DEFAULT_MODEL_ROOT)),
             cwd=str(Path(__file__).resolve().parents[1]),stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
             stderr=self.log,env={**os.environ,'HF_HUB_OFFLINE':'1','TRANSFORMERS_OFFLINE':'1','TOKENIZERS_PARALLELISM':'false','OMP_NUM_THREADS':'4'},limit=4*1024*1024)
         if self.timer is None or self.timer.done():self.timer=asyncio.create_task(self.reap())
@@ -227,7 +228,7 @@ def install(app):
     @app.get('/v1/capabilities')
     async def capabilities():
         node=app.state.gateway
-        root=Path(node.cfg.get('knowledge',{}).get('model_root',Path.home()/'ai-infer-node/models/knowledge')).expanduser()
+        root=Path(node.cfg.get('knowledge',{}).get('model_root',DEFAULT_MODEL_ROOT)).expanduser()
         identity=root/'Qwen3-Embedding-0.6B'/'qwenasr-model-identity.json'
         service=getattr(node,'classroom',None)
         return {'ok':True,'data':{'version':VERSION,'asr_session':True,'vectors':True,'embedding_prepared':identity.is_file(),

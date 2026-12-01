@@ -11,7 +11,7 @@ WSL 节点与 Mac 集成已实际运行并完成推理、回退和恢复测试�
 | 项目 | 结果 |
 | --- | --- |
 | 节点 | `ssh efinity`，Ubuntu-24.04 / WSL2 / liuhuayaxi |
-| 部署目录 | `/home/liuhuayaxi/ai-infer-node`，gateway/mineru/asr 三个独立 venv |
+| 部署目录 | `<推理节点检出目录>`，gateway/mineru/asr 三个独立 venv |
 | API | WSL `100.81.168.99:8765`，限制 Tailnet 来源，Bearer Token 全接口鉴权 |
 | Mac 入口 | WSL Tailscale `100.81.168.99:8765` 直接访问；SSH 转发已禁用 |
 | GPU | NVIDIA GeForce RTX 4060 Laptop GPU，8188 MiB |
