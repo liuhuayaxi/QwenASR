@@ -8,20 +8,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def configuration():
-    path = Path(os.environ.get("AI_INFER_CONFIG", ROOT / "config.toml"))
-    with path.open("rb") as source:
-        cfg = tomllib.load(source)
+def resolve_paths(cfg, directory):
     for section, fields in {
         "server": ("data_dir", "token_file"),
-        "mineru": ("python", "home"),
-        "asr": ("python", "model_path"),
+        "mineru": ("python", "home", "manifest_file"),
+        "asr": ("python", "model_path", "manifest_file"),
+        "knowledge": ("model_root",),
+        "client": ("token_file",),
     }.items():
         for field in fields:
-            path = Path(cfg[section][field]).expanduser()
+            if field not in cfg.get(section, {}):
+                continue
+            path = directory / Path(cfg[section][field]).expanduser()
             # Resolving a venv's python symlink selects the system interpreter
             # and silently loses its isolated site-packages.
             cfg[section][field] = str(path.absolute() if field == "python" else path.resolve())
+    return cfg
+
+
+def configuration(path=None):
+    path = Path(path or os.environ.get("AI_INFER_CONFIG", ROOT / "config.toml")).expanduser().absolute()
+    with path.open("rb") as source:
+        cfg = resolve_paths(tomllib.load(source), path.parent)
     host = ipaddress.ip_address(cfg['server']['host'])
     if not (host.is_unspecified or host.is_loopback or host in ipaddress.ip_network('100.64.0.0/10') or host.is_private):
         raise ValueError('Gateway must listen on a LAN/Tailnet interface')
@@ -59,7 +67,9 @@ def verify_model_manifests(cfg):
     result = {}
     for section in ('asr', 'mineru'):
         values = cfg[section]
-        manifest = Path(values.get('manifest_file', '/nonexistent')).expanduser()
+        if not values.get('manifest_file'):
+            raise ValueError('MODEL_MANIFEST_NOT_CONFIGURED_' + section.upper())
+        manifest = Path(values['manifest_file']).expanduser()
         pinned = values.get('manifest_sha256')
         raw = manifest.read_bytes()
         actual = hashlib.sha256(raw).hexdigest()

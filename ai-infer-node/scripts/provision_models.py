@@ -15,7 +15,7 @@ import tomllib
 
 NODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(NODE_ROOT))
-from server.config import verify_model_manifests
+from server.config import resolve_paths, verify_model_manifests
 
 
 def write_private(path, content):
@@ -76,17 +76,10 @@ def initialize(root):
     text = (root / 'config.example.toml' if new else path).read_text()
     cfg = tomllib.loads(text)
     changes = {}
-    if new:
-        changes = {
-            'server': {'data_dir': root / 'data', 'token_file': root / 'private/token'},
-            'asr': {'python': root / 'venvs/asr/bin/python',
-                    'model_path': root / 'models/Qwen3-ASR-1.7B-hf'},
-            'mineru': {'python': root / 'venvs/mineru/bin/python', 'home': root / 'mineru-home'},
-        }
     if not cfg['server'].get('worker_cgroup_root'):
         changes.setdefault('server', {})['worker_cgroup_root'] = 'auto'
     text = set_values(text, changes)
-    cfg = tomllib.loads(text)
+    cfg = resolve_paths(tomllib.loads(text), root)
     write_private(path, text)
     token = Path(cfg['server']['token_file']).expanduser()
     if not token.exists():
@@ -99,9 +92,9 @@ def provision(root):
     root = Path(root).resolve()
     path = root / 'config.toml'
     text = path.read_text()
-    cfg = tomllib.loads(text)
-    home = Path(cfg['mineru']['home']).expanduser().resolve()
-    python = Path(cfg['mineru']['python']).expanduser().absolute()
+    cfg = resolve_paths(tomllib.loads(text), root)
+    home = Path(cfg['mineru']['home'])
+    python = Path(cfg['mineru']['python'])
     # Only record official-mineru provenance after its own verifier succeeds.
     subprocess.run([str(python.with_name('mineru-kit')), 'models', 'verify',
                     '--tier', 'standard', '--small-backend', cfg['mineru']['small_backend'],
@@ -122,12 +115,10 @@ def provision(root):
         'version': cfg['mineru']['version'], 'files': files}, ensure_ascii=False, indent=2) + '\n')
     changes = {}
     for section, manifest in (('asr', root / 'models/asr-manifest.json'), ('mineru', mineru_manifest)):
-        changes[section] = {'manifest_file': str(manifest),
+        changes[section] = {'manifest_file': str(manifest.relative_to(root)),
             'manifest_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest()}
     candidate = set_values(text, changes)
-    verified_cfg = tomllib.loads(candidate)
-    verified_cfg['asr']['model_path'] = str(Path(cfg['asr']['model_path']).expanduser().resolve())
-    verified_cfg['mineru']['home'] = str(home)
+    verified_cfg = resolve_paths(tomllib.loads(candidate), root)
     verified = verify_model_manifests(verified_cfg)
     write_private(path, candidate)
     return verified

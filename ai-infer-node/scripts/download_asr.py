@@ -14,7 +14,7 @@ with (root / 'config.toml').open('rb') as source_config:
 model = asr_config['model_id']
 if model not in {'Qwen/Qwen3-ASR-1.7B', 'Qwen/Qwen3-ASR-1.7B-hf'}:
     raise ValueError('Only official Qwen3-ASR 1.7B is allowed')
-folder = Path(asr_config['model_path']).expanduser().resolve()
+folder = (root / Path(asr_config['model_path']).expanduser()).resolve()
 folder.mkdir(parents=True, exist_ok=True)
 source = os.environ.get("AI_INFER_MODEL_SOURCE", "huggingface")
 if source not in ("huggingface", "modelscope"):

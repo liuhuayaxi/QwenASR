@@ -18,7 +18,7 @@ from unittest.mock import AsyncMock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from fake_scope import config as synthetic_config
-from server.config import verify_model_manifests
+from server.config import configuration, verify_model_manifests
 from server.task_scope import TaskScope
 from server.classroom import ClassroomCompute
 gateway = importlib.import_module('server.app')
@@ -75,7 +75,11 @@ class InstallerTests(unittest.TestCase):
                 hashes = provision.provision(root)
             self.assertEqual(official_verify.call_args.args[0][1:3], ['models', 'verify'])
             self.assertEqual(official_verify.call_args.kwargs['env']['MINERU_HOME'], cfg['mineru']['home'])
-            installed = tomllib.loads((root/'config.toml').read_text())
+            saved = tomllib.loads((root/'config.toml').read_text())
+            self.assertEqual(saved['server']['token_file'], 'private/token')
+            self.assertEqual(saved['mineru']['manifest_file'], 'models/mineru-manifest.json')
+            installed = configuration(root/'config.toml')
+            self.assertEqual(Path(installed['server']['token_file']), (root/'private/token').resolve())
             self.assertEqual(verify_model_manifests(installed), hashes)
             Path(installed['mineru']['home'], 'models/model.safetensors').write_bytes(b'tampered bytes')
             with self.assertRaisesRegex(ValueError, 'MODEL_CONTENT_MISMATCH'):

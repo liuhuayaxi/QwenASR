@@ -15,7 +15,7 @@ from client.remote import RemoteClient,safe_extract
 parser=argparse.ArgumentParser()
 parser.add_argument('--fixtures',type=Path,required=True)
 parser.add_argument('--report',type=Path,required=True)
-parser.add_argument('--endpoint',default='http://100.81.62.69:8765')
+parser.add_argument('--endpoint', required=True, help='Address of your inference gateway')
 parser.add_argument('--token-file',default=str(Path(__file__).resolve().parents[2]/'local-data/remote-infer/token'))
 args=parser.parse_args()
 client=RemoteClient({'base_url':args.endpoint,'token_file':args.token_file,'connect_timeout_seconds':5,

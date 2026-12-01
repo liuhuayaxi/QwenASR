@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 import sys
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from workers.classroom_worker import EMBEDDING_REVISIONS,RERANK_CONTRACT
 
 
@@ -15,7 +16,7 @@ def main():
     models[RERANK_CONTRACT['model_id']]=RERANK_CONTRACT['revision']
     parser=argparse.ArgumentParser(description='在 Windows WSL 中提前准备课程向量/重排模型')
     parser.add_argument('--model',choices=models,default='Qwen/Qwen3-Embedding-0.6B')
-    parser.add_argument('--root',type=Path,default=Path.home()/'ai-infer-node/models/knowledge')
+    parser.add_argument('--root',type=Path,default=ROOT/'models/knowledge')
     args=parser.parse_args();folder=args.root.expanduser()/args.model.split('/')[-1]
     from huggingface_hub import snapshot_download
     snapshot_download(args.model,revision=models[args.model],local_dir=folder,max_workers=2,

@@ -28,7 +28,7 @@ STAGES = {
     'pdf.seals': '印章识别', 'pdf.image_assets': '提取图片',
     'pdf.geometry': '整理页面坐标', 'pdf.cleanup': '释放文档资源',
 }
-MARKER = re.compile(r'QWENASR_STAGE ([\w.]+)')
+MARKER = re.compile(r'(?:SONALORE|QWENASR)_STAGE ([\w.]+)')
 
 
 def mineru_progress(text):

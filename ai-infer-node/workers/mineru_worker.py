@@ -61,16 +61,16 @@ def main(cfg):
     from mineru.parser import parse, ParseResult
     from mineru.parser.writer import FileBasedDataWriter
     from mineru.render.content_list import render_content_list
-    print('QWENASR_STAGE parse', flush=True)
+    print('SONALORE_STAGE parse', flush=True)
     result = parse(cfg["input"], tier=tier, ocr_mode=options.get("ocr_mode", "auto"),
         image_analysis=True, page_range="all" if Path(cfg["input"]).suffix.lower() == ".pdf" else "")
     parse_seconds = time.monotonic() - infer_started
     event(cfg, "saving", None, "MinerU · 识别完成，正在保存结构化结果")
     output = job / "pending-result"
     output.mkdir()
-    print("QWENASR_STAGE save", flush=True)
+    print("SONALORE_STAGE save", flush=True)
     result.save(FileBasedDataWriter(str(output)))
-    print("QWENASR_STAGE content_list", flush=True)
+    print("SONALORE_STAGE content_list", flush=True)
     # Adapt the materialized document, whose relative image paths refer to the
     # exact assets in this result folder, rather than its pre-export in-memory IR.
     materialized = (output / "middle_json.json").read_text(encoding="utf-8")

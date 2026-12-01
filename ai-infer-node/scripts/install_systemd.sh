@@ -23,10 +23,10 @@ Wants=network-online.target
 Type=simple
 User=$NODE_USER
 WorkingDirectory=$NODE_ROOT
-Environment=AI_INFER_CONFIG=$NODE_ROOT/config.toml
+Environment="AI_INFER_CONFIG=$NODE_ROOT/config.toml"
 Environment=PYTHONUNBUFFERED=1
-Environment=PATH=$NODE_ROOT/venvs/gateway/bin:/usr/local/bin:/usr/bin:/bin:/usr/lib/wsl/lib
-ExecStart=$NODE_ROOT/venvs/gateway/bin/python -m uvicorn server.app:app --host $NODE_HOST --port $NODE_PORT --workers 1 --no-access-log --no-proxy-headers --timeout-keep-alive 15
+Environment="PATH=$NODE_ROOT/venvs/gateway/bin:/usr/local/bin:/usr/bin:/bin:/usr/lib/wsl/lib"
+ExecStart="$NODE_ROOT/venvs/gateway/bin/python" -m uvicorn server.app:app --host $NODE_HOST --port $NODE_PORT --workers 1 --no-access-log --no-proxy-headers --timeout-keep-alive 15
 Restart=on-failure
 RestartSec=5
 KillMode=control-group

@@ -30,7 +30,7 @@ def idle():
         time.sleep(.5)
     raise TimeoutError('Existing tasks did not finish')
 def restart():
-    subprocess.run(['/mnt/c/Windows/System32/wsl.exe','-d','Ubuntu-24.04','-u','root','--exec','systemctl','restart','ai-infer-gateway'],check=True)
+    subprocess.run(['systemctl', 'restart', 'ai-infer-gateway'], check=True)
     healthy()
 def submit(name):
     with client.session() as s,(ROOT/'fixtures'/name).open('rb') as f:
