@@ -33,7 +33,7 @@ powershell.exe -NoProfile -File "$env:LOCALAPPDATA\AIInferNode\install_tailnet_s
 
 Mac 默认模式仍为 local。客户端对短暂连接/网关失败做有限重试，提交时复用同一个 key，轮询时复用 Job ID。连续断线超过 `network_recovery_seconds=60` 后保留操作收据。Preferred 仅在收据证明远端尚未接受时回退；已经提交、已接受或响应丢失的操作继续按原 ID 恢复。冷启动和正常排队继续等待正式 job_timeout。
 
-命令行切换（在 QwenASR 项目目录使用原 `.venv`）：
+命令行切换（在 SonaLore 项目目录使用原 `.venv`）：
 
 ```bash
 .venv/bin/python ai-infer-node/client/provider_config.py --mineru remote_preferred --asr remote_preferred
